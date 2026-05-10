@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Traveloop Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f5f0;
+  --surface:#ffffff;
+  --surface2:#f2ede6;
+  --ink:#1a1612;
+  --ink2:#6b6259;
+  --border:#e4ddd4;
+  /* Yellow Brand Identity */
+  --teal:#ffcc00; 
+  --teal-light:#fff9e6; 
+  --amber:#e8a020;
+  --amber-light:#fdf3e0;
+  --rust:#c04828;
+  --rust-light:#fbeee9;
+  --radius:14px;
+  --radius-sm:8px;
+}
+body{
+  font-family:'Plus Jakarta Sans',sans-serif;
+  background:var(--bg);
+  margin:0;
+  padding:0;
+  overflow:hidden; 
+}
+
+/* RESPONSIVE DEVICE CONTAINER */
+.device{
+  width:100vw;
+  height:100vh;
+  background:var(--bg);
+  display:flex;
+  flex-direction:column;
+  position:relative;
+}
+
+.statusbar{height:50px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;padding:16px 24px 0;position:relative;z-index:50;flex-shrink:0}
+.statusbar-time{font-size:15px;font-weight:600;color:var(--ink)}
+.statusbar-icons{display:flex;gap:6px;align-items:center}
+.statusbar-icons span{font-size:13px;color:var(--ink)}
+
+.screen{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);display:none;flex-direction:column;overflow:hidden}
+.screen.active{display:flex}
+
+/* BOTTOM NAV */
+.bottom-nav{height:70px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 8px 8px;flex-shrink:0;z-index:50; transition: transform 0.3s ease, opacity 0.3s ease;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 16px;border-radius:12px;cursor:pointer;transition:background 0.15s;border:none;background:transparent}
+.nav-item svg{width:22px;height:22px;stroke:var(--ink2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke 0.15s}
+.nav-item span{font-size:10px;color:var(--ink2);font-weight:500;transition:color 0.15s}
+.nav-item.active svg{stroke:var(--teal)}
+.nav-item.active span{color:var(--ink)} 
+.nav-item:hover{background:var(--teal-light)}
+
+.hide-nav { display: none !important; }
+
+/* SHARED UI COMPONENTS */
+.scrollable{flex:1;overflow-y:auto;padding:16px}
+.scrollable::-webkit-scrollbar{width:0}
+.topbar{padding:16px 20px 8px;background:var(--surface);display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.topbar-title{font-size:17px;font-weight:700;color:var(--ink);flex:1}
+.back-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.back-btn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn{width:34px;height:34px;border-radius:50%;background:var(--teal-light);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.icon-btn svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 12px;border-radius:100px;font-size:12px;font-weight:600}
+.chip-green{background:var(--teal-light);color:var(--ink)}
+.chip-amber{background:var(--amber-light);color:#b57a10}
+.btn-primary{background:var(--teal);color:var(--ink);border:none;border-radius:100px;padding:16px 24px;font-size:15px;font-weight:700;cursor:pointer;width:100%;transition:all 0.2s ease;}
+.btn-primary:hover{transform:translateY(-2px); box-shadow: 0 8px 20px rgba(255,204,0,0.3);}
+.btn-outline{background:transparent;color:var(--ink);border:1.5px solid var(--teal);border-radius:100px;padding:12px 24px;font-size:14px;font-weight:700;cursor:pointer;width:100%;transition:background 0.15s}
+.btn-outline:hover{background:var(--teal-light)}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px}
+.section-label{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px;margin-top:20px}
+
+
+/* ========== ULTRA PREMIUM LOGIN SCREEN ========== */
+#login {
+  background: #000000;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  z-index: 100;
+}
+
+/* Ambient glow */
+#login::before {
+  content: '';
+  position: absolute;
+  top: 10%; left: 50%;
+  transform: translateX(-50%);
+  width: 90vw; height: 90vw;
+  background: radial-gradient(circle, rgba(255,204,0,0.08) 0%, rgba(0,0,0,0) 60%);
+  z-index: 1;
+  pointer-events: none;
+}
+
+.map-container {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  padding: 20px;
+  min-height: 45vh;
+  width: 100%;
+}
+
+/* Dotted Map styling */
+.world-map-svg {
+  width: 130%;
+  max-width: 1000px;
+  height: auto;
+  opacity: 0.8;
+}
+
+/* Dynamic Random Blinking Dots */
+#dynamic-blinks {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.random-dot {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  background-color: var(--teal);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--teal), 0 0 20px var(--teal);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.5);
+}
+
+.random-dot.ping {
+  animation: pingAnim 2s cubic-bezier(0, 0.2, 0.8, 1) forwards;
+}
+
+@keyframes pingAnim {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.5); box-shadow: 0 0 15px var(--teal), 0 0 30px var(--teal); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.5); }
+}
+
+/* Glassmorphism Panel with Animation */
+.glass-panel {
+  background: rgba(15, 15, 15, 0.65);
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-left: 1px solid rgba(255, 255, 255, 0.05);
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  border-top-left-radius: 40px;
+  border-top-right-radius: 40px;
+  padding: 40px 32px 48px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-shadow: 0 -10px 40px rgba(0,0,0,0.5);
+  animation: floatPanel 8s ease-in-out infinite;
+}
+
+@keyframes floatPanel {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.login-logo {
+  font-size: 32px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.login-tagline {
+  font-size: 14px;
+  color: rgba(255,255,255,0.4);
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.glass-input-wrap { margin-bottom: 16px; }
+.glass-input-wrap label {
+  display: block; font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;
+}
+.glass-input-wrap input {
+  width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 16px; font-size: 15px; color: #fff; font-family: inherit; outline: none; transition: all 0.2s ease;
+}
+.glass-input-wrap input:focus {
+  border-color: var(--teal); background: rgba(255,204,0,0.05);
+}
+.glass-input-wrap input::placeholder { color: rgba(255,255,255,0.2); }
+
+.login-divider { display: flex; align-items: center; gap: 16px; margin: 24px 0; }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,0.1); }
+.login-divider span { font-size: 12px; color: rgba(255,255,255,0.3); text-transform: uppercase; letter-spacing: 1px; }
+
+/* ========== SCREEN 2: DASHBOARD ========== */
+#dashboard .topbar{background:var(--surface)}
+
+/* Dashboard Hero Banner with embedded Earth Map */
+#dashboard .hero-banner {
+  background: var(--ink);
+  margin-bottom: 16px;
+  border-radius: var(--radius);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.dash-map-bg {
+  position: absolute; top: -20%; left: 0; right: -20%; bottom: -20%; z-index: 1;
+  display: flex; align-items: center; justify-content: flex-end; pointer-events: none;
+}
+.dash-map-bg::after {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(to right, rgba(26,22,18,0.95) 20%, rgba(26,22,18,0.4) 100%);
+}
+.dash-map-bg .world-map-svg { height: 150%; width: auto; opacity: 0.15; transform: translateX(10%); }
+
+.static-dot { position: absolute; width: 6px; height: 6px; background: var(--teal); border-radius: 50%; box-shadow: 0 0 10px var(--teal); }
+.dot-paris { top: 35%; left: 58%; animation: pulse 2s infinite;}
+.dot-bcn { top: 48%; left: 55%; animation: pulse 2s infinite 0.5s;}
+.dot-rome { top: 52%; left: 63%; animation: pulse 2s infinite 1s;}
+
+#dashboard .hero-content { position: relative; z-index: 5; }
+#dashboard .greeting{font-size:13px;color:rgba(255,255,255,0.6);margin-bottom:4px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;}
+#dashboard .hero-title{font-size:24px;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.3}
+#dashboard .quick-stats{display:flex;gap:12px}
+#dashboard .qstat{flex:1;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.05);border-radius:10px;padding:12px;text-align:center;backdrop-filter:blur(10px);}
+#dashboard .qstat-val{font-size:20px;font-weight:700;color:#fff}
+#dashboard .qstat-lbl{font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px}
+
+.trip-card-home{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);padding:16px;margin-bottom:12px;cursor:pointer;transition:border-color 0.15s;display:flex;flex-direction:column;}
+.trip-card-home:hover{border-color:var(--teal)}
+.trip-card-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.trip-name{font-size:16px;font-weight:700;color:var(--ink)}
+.trip-meta{font-size:12px;color:var(--ink2);margin-top:3px}
+.trip-stops-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;flex:1;}
+.stop-pill{background:var(--surface2);border-radius:100px;padding:4px 10px;font-size:12px;color:var(--ink2);font-weight:500}
+.trip-budget-row{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border);margin-top:auto;}
+.budget-info{font-size:12px;color:var(--ink2)}
+.budget-amt{font-size:16px;font-weight:700;color:var(--ink)}
+.progress-bar{height:4px;border-radius:100px;background:var(--surface2);margin-top:6px;overflow:hidden;width:140px;}
+.progress-fill{height:100%;border-radius:100px;background:var(--teal)}
+.fab{position:fixed;bottom:90px;right:20px;width:56px;height:56px;border-radius:50%;background:var(--teal);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 16px rgba(255,204,0,0.4);z-index:100;}
+.fab svg{width:24px;height:24px;stroke:var(--ink);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.dest-scroll{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.dest-scroll::-webkit-scrollbar{display:none}
+.dest-card{min-width:120px;background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);padding:12px;text-align:center;flex-shrink:0;cursor:pointer}
+.dest-emoji{font-size:28px;margin-bottom:6px}
+.dest-name{font-size:13px;font-weight:600;color:var(--ink)}
+.dest-cost{font-size:11px;color:var(--ink2);margin-top:2px}
+
+/* ========== SCREEN 4: ITINERARY BUILDER ========== */
+#builder .day-block{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:12px;overflow:hidden;display:flex;flex-direction:column;}
+#builder .day-header{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;background:var(--surface2)}
+#builder .day-label{font-size:14px;font-weight:700;color:var(--ink)}
+#builder .day-city{font-size:12px;color:var(--ink2);margin-top:2px}
+#builder .activity-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--border)}
+#builder .act-time{font-size:12px;color:var(--ink2);min-width:40px;font-weight:500}
+#builder .act-dot{width:8px;height:8px;border-radius:50%;background:var(--teal);flex-shrink:0}
+#builder .act-name{flex:1;font-size:14px;font-weight:600;color:var(--ink)}
+#builder .act-cost{font-size:13px;color:var(--ink2)}
+#builder .add-activity{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid var(--border);cursor:pointer;margin-top:auto;}
+#builder .add-activity svg{width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#builder .add-activity span{font-size:14px;color:var(--ink);font-weight:700}
+#builder .add-stop-btn{background:var(--teal-light);border:1.5px dashed var(--teal);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;margin-bottom:12px}
+#builder .add-stop-btn span{font-size:14px;color:var(--ink);font-weight:700}
+
+/* ========== SCREEN 5: BUDGET ========== */
+#budget .total-card{background:var(--ink);border-radius:var(--radius);padding:24px;margin-bottom:16px;text-align:center}
+#budget .total-label{font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:4px}
+#budget .total-amt{font-size:40px;font-weight:700;color:#fff;letter-spacing:-1px}
+#budget .total-of{font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px}
+.budget-prog{display:flex;align-items:center;gap:4px;margin-top:16px}
+.budget-prog-fill{height:6px;border-radius:3px;background:var(--teal)}
+.budget-prog-rem{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,0.12)}
+.category-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border)}
+.cat-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.cat-name{flex:1;font-size:14px;font-weight:600;color:var(--ink)}
+.cat-pct{font-size:13px;color:var(--ink2)}
+.cat-amt{font-size:14px;font-weight:700;color:var(--ink)}
+
+.screen{transition:opacity 0.2s}
+
+/* ==========================================
+   DESKTOP / TABLET RESPONSIVE MEDIA QUERIES 
+   ========================================== */
+@media (min-width: 768px) {
+  .device { flex-direction: row; }
+  .statusbar { display: none; }
+
+  .bottom-nav {
+    width: 90px; height: 100vh; flex-direction: column; justify-content: flex-start;
+    padding: 32px 0; gap: 24px; border-top: none; border-right: 1px solid var(--border);
+    order: -1; 
+  }
+  .nav-item { padding: 12px; }
+
+  .screen { position: static; flex: 1; height: 100vh; }
+  .scrollable > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
+  .topbar { padding: 24px 32px 16px; }
+  .scrollable { padding: 24px 32px; }
+
+  #login { flex-direction: row; align-items: center; justify-content: center; position: absolute; width: 100vw; }
+  .map-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; z-index: 1; }
+  .world-map-svg { width: 100%; max-width: 1200px; opacity: 0.6; }
+  
+  .glass-panel { position: relative; z-index: 10; width: 480px; border-radius: 32px; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 40px 100px rgba(0,0,0,0.8); padding: 48px; animation: none; }
+
+  .trips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .days-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+  .inputs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .fab { bottom: 40px; right: 40px; width: 64px; height: 64px; }
+}
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="statusbar hide-nav" id="top-statusbar">
+    <span class="statusbar-time">9:41</span>
+    <div class="statusbar-icons">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <div class="screen active" id="login">
+    
+    <div class="map-container">
+      
+      <svg class="world-map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="dotPattern" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+            <circle cx="2" cy="2" r="1.5" fill="rgba(255,255,255,0.2)" />
+          </pattern>
+        </defs>
+        <path d="M110,130 Q160,80 230,120 T270,180 Q250,260 290,290 T320,410 Q260,470 210,410 T160,260 Z M460,90 Q540,60 620,80 T700,180 Q660,270 560,300 T480,190 Z M520,320 Q590,300 640,370 T570,470 Q490,440 510,360 Z M760,130 Q840,110 900,160 T940,260 Q870,330 810,290 T760,210 Z M830,360 Q890,340 940,390 T870,490 Q790,460 810,410 Z" fill="url(#dotPattern)"/>
+      </svg>
+      
+      <div id="dynamic-blinks"></div>
+      
+    </div>
+
+    <div class="glass-panel">
+      <div class="login-logo">travel<span style="color:var(--teal)">loop</span></div>
+      <div class="login-tagline">Plan multi-city trips around the globe.</div>
+      
+      <div class="glass-input-wrap">
+        <label>Email Address</label>
+        <input type="email" placeholder="you@startup.com"/>
+      </div>
+      <div class="glass-input-wrap">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••"/>
+      </div>
+      
+      <div style="text-align:right;font-size:12px;color:var(--teal);margin-top:8px;margin-bottom:24px;cursor:pointer;font-weight:600;">Forgot password?</div>
+      
+      <button onclick="go('dashboard')" class="btn-primary">Log In</button>
+      
+      <div class="login-divider"><span>or continue with</span></div>
+      
+      <button onclick="go('dashboard')" style="width:100%;background:rgba(255,255,255,0.05);color:#fff;border:1px solid rgba(255,255,255,0.1);border-radius:100px;padding:16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:all 0.2s ease;">
+        <span style="margin-right:8px">G</span> Google Account
+      </button>
+      
+      <div style="text-align:center;font-size:13px;color:rgba(255,255,255,0.4);margin-top:32px;">
+        Don't have an account? <span style="color:var(--teal);font-weight:700;cursor:pointer" onclick="go('dashboard')">Create Account</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="screen" id="dashboard">
+    <div class="topbar" style="justify-content:space-between;">
+      <div>
+        <div style="font-size:12px;color:var(--ink2)">Good morning 👋</div>
+        <div style="font-size:20px;font-weight:700;color:var(--ink)">Alex</div>
+      </div>
+      <div style="width:38px;height:38px;border-radius:50%;background:var(--teal);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer" onclick="go('profile')">A</div>
+    </div>
+    <div class="scrollable" id="dashboardScroll">
+      
+      <div class="hero-banner">
+        <div class="dash-map-bg">
+          <svg class="world-map-svg" viewBox="0 0 1000 500" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+            <path d="M150,120 Q180,100 220,110 T250,150 Q230,220 280,260 T300,380 Q250,450 200,400 T180,250 Z M450,80 Q520,50 600,70 T680,150 Q650,250 550,280 T480,180 Z M520,300 Q580,280 620,350 T550,450 Q480,420 500,350 Z M750,120 Q820,100 880,150 T920,250 Q850,320 800,280 T750,200 Z M820,350 Q880,330 920,380 T850,480 Q780,450 800,400 Z" fill="currentColor"/>
+          </svg>
+          <div class="static-dot dot-paris"></div>
+          <div class="static-dot dot-bcn"></div>
+          <div class="static-dot dot-rome"></div>
+        </div>
+
+        <div class="hero-content">
+          <div class="greeting">Next trip</div>
+          <div class="hero-title">Europe Summer '25 ✈️</div>
+          <div class="greeting" style="margin-bottom:20px; font-weight: 500; text-transform:none; color:rgba(255,255,255,0.8)">Jun 10 – Jul 2 · Paris → Barcelona → Rome</div>
+          <div class="quick-stats">
+            <div class="qstat"><div class="qstat-val">22</div><div class="qstat-lbl">Days</div></div>
+            <div class="qstat"><div class="qstat-val">3</div><div class="qstat-lbl">Cities</div></div>
+            <div class="qstat"><div class="qstat-val">$3.8k</div><div class="qstat-lbl">Budget</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;max-width:1000px;margin-left:auto;margin-right:auto;">
+        <div style="font-size:16px;font-weight:700;color:var(--ink)">My Trips</div>
+        <div style="font-size:13px;color:var(--ink);font-weight:600;cursor:pointer" onclick="go('mytrips')">See all</div>
+      </div>
+
+      <div class="trips-grid" id="dynamic-dashboard-trip">
+        <div class="trip-card-home" onclick="go('builder')">
+          <div class="trip-card-row">
+            <div><div class="trip-name">Europe Summer '25</div><div class="trip-meta">Jun 10 – Jul 2 · 22 days</div></div>
+            <span class="chip chip-green">Active</span>
+          </div>
+          <div class="trip-stops-row"><span class="stop-pill">🗼 Paris</span><span class="stop-pill">🎨 Barcelona</span><span class="stop-pill">🏛 Rome</span></div>
+          <div class="trip-budget-row">
+            <div><div class="budget-info">Budget used</div><div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div></div>
+            <div class="budget-amt">$3,840</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:10px;margin-top:16px;max-width:1000px;margin-left:auto;margin-right:auto;">Explore Destinations</div>
+      <div class="dest-scroll">
+        <div class="dest-card"><div class="dest-emoji">🗼</div><div class="dest-name">Paris</div><div class="dest-cost">~$180/day</div></div>
+        <div class="dest-card"><div class="dest-emoji">🇯🇵</div><div class="dest-name">Tokyo</div><div class="dest-cost">~$120/day</div></div>
+        <div class="dest-card"><div class="dest-emoji">🏝</div><div class="dest-name">Bali</div><div class="dest-cost">~$60/day</div></div>
+      </div>
+      <div style="height:80px"></div>
+    </div>
+    <button class="fab" onclick="go('create')">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+
+  <div class="screen" id="mytrips">
+    <div class="topbar">
+      <button class="back-btn" onclick="go('dashboard')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="topbar-title">My Trips</div>
+      <button class="icon-btn" onclick="go('create')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+    </div>
+    <div class="scrollable">
+       <div style="font-size:14px; text-align:center; padding: 20px; color:var(--ink2);">All active trips will appear here.</div>
+    </div>
+  </div>
+
+  <div class="screen" id="create">
+    <div class="topbar">
+      <button class="back-btn" onclick="go('dashboard')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="topbar-title">New Trip</div>
+    </div>
+    <div class="scrollable">
+      <div style="margin-bottom:16px">
+        <div class="section-label">Trip Name</div>
+        <input type="text" id="new-trip-name" placeholder="e.g. Dubai Trip" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:15px;color:var(--ink);font-family:inherit;outline:none"/>
+      </div>
+      <div class="inputs-grid" style="margin-bottom:20px">
+        <div>
+          <div class="section-label">Start Date</div>
+          <input type="date" id="new-trip-start" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 12px;font-size:14px;color:var(--ink);font-family:inherit;outline:none"/>
+        </div>
+        <div>
+          <div class="section-label">End Date</div>
+          <input type="date" id="new-trip-end" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:13px 12px;font-size:14px;color:var(--ink);font-family:inherit;outline:none"/>
+        </div>
+      </div>
+      <div style="margin-bottom:24px">
+        <div class="section-label">Total Budget ($)</div>
+        <input type="number" id="new-trip-budget" placeholder="e.g. 3000" style="width:100%;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;font-size:15px;color:var(--ink);font-family:inherit;outline:none"/>
+      </div>
+      <button class="btn-primary" onclick="saveNewTrip()">Create Trip &amp; Add Stops →</button>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="builder">
+    <div class="topbar">
+      <button class="back-btn" onclick="go('dashboard')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div>
+        <div class="topbar-title" id="builder-trip-title">Dubai Trip</div>
+        <div style="font-size:11px;color:var(--ink2)" id="builder-trip-dates">12 June - 18 June</div>
+      </div>
+      <button class="icon-btn" onclick="shareTrip()" style="margin-left:auto; margin-right: 6px;"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></button>
+      <button class="icon-btn" onclick="viewBudget()"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></button>
+    </div>
+    <div style="display:flex;gap:0;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0">
+      <button style="flex:1;padding:12px;border:none;background:transparent;font-size:13px;font-weight:700;color:var(--ink);border-bottom:2px solid var(--teal);font-family:inherit;cursor:pointer">Itinerary</button>
+      <button style="flex:1;padding:12px;border:none;background:transparent;font-size:13px;font-weight:600;color:var(--ink2);font-family:inherit;cursor:pointer">Packing</button>
+    </div>
+    <div class="scrollable">
+      <div id="dynamic-cities" style="display:flex;align-items:center;gap:10px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px"></div>
+      <div id="dynamic-days" class="days-grid"></div>
+      <div style="background:var(--teal-light);border:1.5px dashed var(--teal);border-radius:var(--radius);padding:16px;text-align:center;cursor:pointer;margin-top:16px;margin-bottom:20px" onclick="addCity()">
+        <span style="font-size:14px;color:var(--ink);font-weight:700">+ Add New Stop / City</span>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="budget">
+    <div class="topbar">
+      <button class="back-btn" onclick="go('builder')"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <div class="topbar-title">Live Budget Tracker</div>
+    </div>
+    <div class="scrollable">
+      <div style="background:var(--ink);border-radius:var(--radius);padding:24px;margin-bottom:16px;text-align:center">
+        <div style="font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:6px">Total Cost Calculated</div>
+        <div style="font-size:42px;font-weight:700;color:var(--bg);letter-spacing:-1.5px" id="dyn-budget-spent">$0</div>
+        <div style="font-size:13px;color:rgba(255,255,255,0.4);margin-top:4px" id="dyn-budget-total">of $0 budget</div>
+        <div style="display:flex;align-items:center;gap:4px;margin-top:16px">
+          <div id="dyn-budget-bar" style="height:6px;border-radius:3px;background:var(--teal);width:0%"></div>
+          <div style="height:6px;border-radius:3px;background:rgba(255,255,255,0.12);flex:1"></div>
+        </div>
+      </div>
+
+      <div class="inputs-grid">
+          <div class="card" id="dyn-budget-list">
+             <div style="font-size:12px; text-align:center; color:var(--ink2)">Add activities to see cost breakdown</div>
+          </div>
+          <div style="background:var(--teal-light);border:1px solid rgba(255,204,0,0.2);border-radius:var(--radius);padding:24px;text-align:center;display:flex;flex-direction:column;justify-content:center;">
+            <div style="font-size:12px;color:var(--ink);font-weight:700;text-transform:uppercase;letter-spacing:0.6px">Remaining Budget</div>
+            <div style="font-size:32px;font-weight:700;color:var(--ink);margin-top:8px" id="dyn-budget-rem">$0</div>
+          </div>
+      </div>
+      <div style="height:20px"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="profile">
+    <div class="topbar"><div class="topbar-title">Profile</div></div>
+    <div class="scrollable">
+        <div style="text-align:center;padding:24px 0 20px">
+            <div style="font-size:20px;font-weight:700;color:var(--ink)">Alex Johnson</div>
+        </div>
+        <button onclick="go('login')" class="btn-outline" style="border-color:var(--rust); color:var(--rust)">Log Out</button>
+    </div>
+  </div>
+
+  <div class="screen" id="search">
+    <div class="topbar"><div class="topbar-title">Explore</div></div>
+    <div class="scrollable"><div style="text-align:center; padding:40px; color:var(--ink2)">Search API Placeholder</div></div>
+  </div>
+
+  <div class="bottom-nav hide-nav" id="main-nav">
+    <button class="nav-item active" onclick="go('dashboard')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" onclick="go('mytrips')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      <span>My Trips</span>
+    </button>
+    <button class="nav-item" onclick="go('search')">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Explore</span>
+    </button>
+    <button class="nav-item" onclick="go('budget')">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg>
+      <span>Budget</span>
+    </button>
+    <button class="nav-item" onclick="go('profile')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profile</span>
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ==========================================
+// PRESERVED UI & NAVIGATION LOGIC
+// ==========================================
+function go(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el=document.getElementById(id);
+  if(el){el.classList.add('active');el.scrollTop=0}
+  
+  // Highlight active nav item
+  document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+  const targetNav = document.querySelector(`.nav-item[onclick="go('${id}')"]`);
+  if(targetNav) targetNav.classList.add('active');
+
+  // Toggle Navigation Visibility based on screen
+  const mainNav = document.getElementById('main-nav');
+  const topStatus = document.getElementById('top-statusbar');
+  if(id === 'login') {
+      if(mainNav) mainNav.classList.add('hide-nav');
+      if(topStatus) topStatus.classList.add('hide-nav');
+  } else {
+      if(mainNav) mainNav.classList.remove('hide-nav');
+      if(topStatus) topStatus.classList.remove('hide-nav');
+  }
+
+  const ds=document.getElementById('dashboardScroll');
+  if(ds&&id==='dashboard')ds.scrollTop=0;
+}
+
+// ==========================================
+// RANDOM BLINKING DOTS ENGINE (LOGIN SCREEN)
+// ==========================================
+const landmassCoords = [
+  { top: '35%', left: '25%' }, { top: '40%', left: '20%' }, { top: '30%', left: '22%' }, // NA
+  { top: '65%', left: '30%' }, { top: '75%', left: '33%' }, { top: '58%', left: '28%' }, // SA
+  { top: '25%', left: '48%' }, { top: '32%', left: '52%' }, { top: '28%', left: '55%' }, // EU
+  { top: '45%', left: '52%' }, { top: '55%', left: '55%' }, { top: '65%', left: '58%' }, // Africa
+  { top: '38%', left: '72%' }, { top: '30%', left: '78%' }, { top: '42%', left: '82%' }, // Asia
+  { top: '75%', left: '85%' }, { top: '80%', left: '88%' } // Aus
+];
+
+function triggerRandomBlinks() {
+  const container = document.getElementById('dynamic-blinks');
+  if(!container || document.getElementById('login').classList.contains('active') === false) return;
+
+  const dot = document.createElement('div');
+  dot.className = 'random-dot ping';
+  
+  // Pick random location
+  const coord = landmassCoords[Math.floor(Math.random() * landmassCoords.length)];
+  
+  // Add slight randomization to exact position for natural feel
+  const jitterTop = (Math.random() * 4 - 2); 
+  const jitterLeft = (Math.random() * 4 - 2);
+  
+  dot.style.top = `calc(${coord.top} + ${jitterTop}%)`;
+  dot.style.left = `calc(${coord.left} + ${jitterLeft}%)`;
+  
+  container.appendChild(dot);
+  
+  // Clean up DOM after animation finishes
+  setTimeout(() => { dot.remove(); }, 2000);
+}
+
+// Start engine
+setInterval(triggerRandomBlinks, 700);
+
+// ==========================================
+// STARTUP FEATURE LOGIC
+// ==========================================
+
+let currentTrip = {
+    name: 'Dubai Trip',
+    startDate: '2026-06-12',
+    endDate: '2026-06-18',
+    budget: 3000,
+    cities: ['Mumbai'],
+    days: [
+        { date: 'Day 1', city: 'Mumbai', activities: [] },
+        { date: 'Day 2', city: 'Dubai', activities: [{ name: 'Burj Khalifa', time: '10:00', cost: 150 }] }
+    ]
+};
+
+function saveNewTrip() {
+    const name = document.getElementById('new-trip-name').value || 'New Adventure';
+    const start = document.getElementById('new-trip-start').value || 'TBD';
+    const end = document.getElementById('new-trip-end').value || 'TBD';
+    const budget = parseFloat(document.getElementById('new-trip-budget').value) || 2000;
+
+    currentTrip = {
+        name: name,
+        startDate: start,
+        endDate: end,
+        budget: budget,
+        cities: [],
+        days: [
+            { date: 'Day 1', city: 'Start Location', activities: [] }
+        ]
+    };
+    
+    renderBuilder();
+    
+    const dashboardGrid = document.getElementById('dynamic-dashboard-trip');
+    const newCard = document.createElement('div');
+    newCard.className = 'trip-card-home';
+    newCard.onclick = () => go('builder');
+    newCard.innerHTML = `
+      <div class="trip-card-row">
+        <div><div class="trip-name">${name}</div><div class="trip-meta">${start}</div></div>
+        <span class="chip chip-green">Active</span>
+      </div>
+      <div class="trip-stops-row"></div>
+      <div class="trip-budget-row">
+        <div><div class="budget-info">Budget allocated</div><div class="progress-bar"><div class="progress-fill" style="width:0%"></div></div></div>
+        <div class="budget-amt">$${budget}</div>
+      </div>
+    `;
+    dashboardGrid.prepend(newCard);
+
+    go('builder');
+}
+
+function addCity() {
+    const city = prompt("Enter city name (e.g. Abu Dhabi, Dubai):");
+    if (city) {
+        currentTrip.cities.push(city);
+        const dayCount = currentTrip.days.length + 1;
+        currentTrip.days.push({
+            date: `Day ${dayCount}`,
+            city: city,
+            activities: []
+        });
+        renderBuilder();
+    }
+}
+
+function addActivity(dayIndex) {
+    const actName = prompt("Activity name (e.g. Desert Safari, Museum Visit):");
+    if (!actName) return;
+    const actTime = prompt("Time (e.g. 14:00):") || "12:00";
+    const actCost = parseFloat(prompt("Estimated Cost ($):")) || 0;
+
+    currentTrip.days[dayIndex].activities.push({
+        name: actName,
+        time: actTime,
+        cost: actCost
+    });
+    
+    renderBuilder();
+}
+
+function renderBuilder() {
+    document.getElementById('builder-trip-title').innerText = currentTrip.name;
+    document.getElementById('builder-trip-dates').innerText = `${currentTrip.startDate} to ${currentTrip.endDate}`;
+
+    const cityContainer = document.getElementById('dynamic-cities');
+    let cityHTML = currentTrip.cities.map(c => `<div style="background:var(--teal);color:var(--ink);border-radius:100px;padding:6px 16px;font-size:13px;font-weight:700;white-space:nowrap;">📍 ${c}</div>`).join('');
+    cityContainer.innerHTML = cityHTML;
+
+    const daysContainer = document.getElementById('dynamic-days');
+    let daysHTML = '';
+    
+    currentTrip.days.forEach((day, index) => {
+        let activitiesHTML = day.activities.map(act => `
+            <div class="activity-item">
+              <span class="act-time">${act.time}</span>
+              <span class="act-dot"></span>
+              <span class="act-name">${act.name}</span>
+              <span class="act-cost">$${act.cost}</span>
+            </div>
+        `).join('');
+
+        daysHTML += `
+            <div class="day-block">
+              <div class="day-header">
+                <div><div class="day-label">${day.date}</div><div class="day-city">${day.city}</div></div>
+              </div>
+              ${activitiesHTML}
+              <div class="add-activity" onclick="addActivity(${index})">
+                <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Add activity</span>
+              </div>
+            </div>
+        `;
+    });
+    daysContainer.innerHTML = daysHTML;
+}
+
+function viewBudget() {
+    let totalSpent = 0;
+    let actListHTML = '';
+
+    currentTrip.days.forEach(day => {
+        day.activities.forEach(act => {
+            totalSpent += act.cost;
+            actListHTML += `
+                <div class="category-row">
+                    <div class="cat-dot" style="background:var(--teal)"></div>
+                    <div class="cat-name">${act.name} (${day.city})</div>
+                    <div class="cat-amt">$${act.cost}</div>
+                </div>
+            `;
+        });
+    });
+
+    document.getElementById('dyn-budget-spent').innerText = `$${totalSpent}`;
+    document.getElementById('dyn-budget-total').innerText = `of $${currentTrip.budget} budget`;
+    
+    let remaining = currentTrip.budget - totalSpent;
+    document.getElementById('dyn-budget-rem').innerText = remaining < 0 ? `-$${Math.abs(remaining)} (Over)` : `$${remaining}`;
+
+    let pct = currentTrip.budget > 0 ? (totalSpent / currentTrip.budget) * 100 : 0;
+    if(pct > 100) pct = 100;
+    document.getElementById('dyn-budget-bar').style.width = `${pct}%`;
+
+    if(actListHTML !== '') {
+        document.getElementById('dyn-budget-list').innerHTML = actListHTML;
+    }
+
+    go('budget');
+}
+
+function shareTrip() {
+    let summary = `🌍 *${currentTrip.name}* \n📅 ${currentTrip.startDate} to ${currentTrip.endDate}\n💰 Budget: $${currentTrip.budget}\n📍 Route: ${currentTrip.cities.join(' → ')}\n\nCheck out the full itinerary on Traveloop!`;
+    
+    if (navigator.share) {
+        navigator.share({
+            title: currentTrip.name,
+            text: summary,
+            url: window.location.href,
+        }).catch(console.error);
+    } else {
+        alert("🔗 Public link copied to clipboard!\n\n" + summary);
+    }
+}
+
+// Initial render
+document.addEventListener("DOMContentLoaded", () => {
+    renderBuilder();
+});
+
+</script>
+</body>
+</html>
